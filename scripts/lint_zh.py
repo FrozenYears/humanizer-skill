@@ -32,6 +32,11 @@ DECIMAL_UNIT_RE = re.compile(r"(?<![A-Za-z])(?:KB|MB|GB)(?![A-Za-z])")
 FRONTMATTER_RE = re.compile(r"\A---\n.*?\n---(?:\n|\Z)", re.DOTALL)
 FENCE_OPEN_RE = re.compile(r"^([ \t]*(?:>[ \t]*)*)(`{3,}|~{3,})([^\n]*)$")
 INLINE_CODE_RE = re.compile(r"(`+)([^`\n]+?)\1")
+INLINE_IGNORE_RE = re.compile(
+    r"(?:<!--\s*humanizer-ignore(?:\s*:\s*([a-z0-9_,\s-]+))?\s*-->"
+    r"|(?:%|#)\s*humanizer-ignore(?:\s*:\s*([a-z0-9_,\s-]+))?)\s*$",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -209,6 +214,46 @@ def _offset_to_line_col(text: str, offset: int) -> tuple[int, int]:
     return line, column
 
 
+def _parse_inline_suppressions(masked: str) -> dict[int, set[str]]:
+    """解析行尾或上一行独占的 humanizer-ignore 注释，返回 1-indexed 行号到忽略类别集合的映射。"""
+    suppressions: dict[int, set[str]] = {}
+    lines = masked.split("\n")
+    total = len(lines)
+
+    for idx, line in enumerate(lines):
+        match = INLINE_IGNORE_RE.search(line)
+        if not match:
+            continue
+        raw_cats = match.group(1) or match.group(2)
+        if raw_cats and raw_cats.strip():
+            cats = {part.strip().lower() for part in raw_cats.split(",") if part.strip()}
+        else:
+            cats = {"*"}
+
+        prefix = line[: match.start()]
+        # 去掉引用块前缀与空白后若无正文，则作用到下一条非空行
+        stripped_prefix = re.sub(r"^[ \t]*(?:>[ \t]*)*", "", prefix).strip()
+        if not stripped_prefix:
+            target_idx = idx + 1
+            while target_idx < total:
+                next_content = re.sub(r"^[ \t]*(?:>[ \t]*)*", "", lines[target_idx]).strip()
+                if next_content:
+                    suppressions.setdefault(target_idx + 1, set()).update(cats)
+                    break
+                target_idx += 1
+        else:
+            suppressions.setdefault(idx + 1, set()).update(cats)
+
+    return suppressions
+
+
+def _is_suppressed(suppressions: dict[int, set[str]], line: int, category: str) -> bool:
+    cats = suppressions.get(line)
+    if not cats:
+        return False
+    return "*" in cats or category in cats
+
+
 def scan_text(
     text: str,
     *,
@@ -218,6 +263,7 @@ def scan_text(
 ) -> list[Finding]:
     """扫描单段文本并返回按出现位置排序的问题列表。"""
     masked = mask_non_prose(text, is_markdown=is_markdown)
+    suppressions = _parse_inline_suppressions(masked)
     findings: list[Finding] = []
 
     for rule in RULES:
@@ -225,6 +271,8 @@ def scan_text(
             continue
         for match in rule.pattern.finditer(masked):
             line, col = _offset_to_line_col(masked, match.start())
+            if _is_suppressed(suppressions, line, rule.category):
+                continue
             findings.append(
                 Finding(
                     path=path,
@@ -237,11 +285,21 @@ def scan_text(
             )
 
     if "unit-mix" not in ignore:
-        bin_match = BINARY_UNIT_RE.search(masked)
-        dec_match = DECIMAL_UNIT_RE.search(masked)
+        if suppressions:
+            unit_lines = [
+                " " * len(line)
+                if _is_suppressed(suppressions, idx + 1, "unit-mix")
+                else line
+                for idx, line in enumerate(masked.split("\n"))
+            ]
+            unit_masked = "\n".join(unit_lines)
+        else:
+            unit_masked = masked
+        bin_match = BINARY_UNIT_RE.search(unit_masked)
+        dec_match = DECIMAL_UNIT_RE.search(unit_masked)
         if bin_match and dec_match:
             first = bin_match if bin_match.start() <= dec_match.start() else dec_match
-            line, col = _offset_to_line_col(masked, first.start())
+            line, col = _offset_to_line_col(unit_masked, first.start())
             findings.append(
                 Finding(
                     path=path,
@@ -345,7 +403,10 @@ def _parse_ignore(raw: str | None) -> frozenset[str]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="扫描中文技术文档（.md/.tex/.txt）中的 AI 黑话、假口语、模板句、内部泄漏、评分表复读与单位混用。"
+        description=(
+            "扫描中文技术文档（.md/.tex/.txt）中的 AI 黑话、假口语、模板句、内部泄漏、"
+            "评分表复读与单位混用；合法词可用 <!-- humanizer-ignore --> 或 % humanizer-ignore 行内跳过。"
+        )
     )
     parser.add_argument(
         "paths",

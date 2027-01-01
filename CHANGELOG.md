@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+
+- Fixed `SKILL.md` lint command path from relative `scripts/lint_zh.py` to `<本技能目录>/scripts/lint_zh.py` so it works from any user repository.
+- Added an explicit review-only output mode (`仅审查不改稿`) in `SKILL.md` so review requests list findings without overwriting source files.
+- Added bilingual Chinese trigger wording to `SKILL.md` and plugin manifest descriptions, and removed duplicated upstream snapshot version/SHA from `SKILL.md` and `README.md` (kept in `THIRD_PARTY_NOTICES.md` and `references/english-prose-patterns.md`).
+- Added inline opt-out comments (`<!-- humanizer-ignore -->`, `<!-- humanizer-ignore: cat -->`, `% humanizer-ignore`, `# humanizer-ignore`) to `scripts/lint_zh.py` with tests, including a regression test ensuring `README.md` passes strict linting with zero findings.
+- Aligned `README.md` `Before`/`After` facts strictly, added copy-pasteable install/update commands for macOS/Linux/WSL and Windows PowerShell, and documented inline ignore usage.
+- Relaxed tight `260`-char / `4000`-char checks in `scripts/validate.py` from hard errors to non-blocking `[warn]` reminders (keeping upstream's loose `5500`-word cap).
+
 ## 1.2.0
 
 - Slimmed always-loaded `SKILL.md` frontmatter `description` from 573 chars to 193 chars and reduced `SKILL.md` body from 180 lines / 8,316 chars to 62 lines / 2,715 chars via progressive disclosure (cutting default on-trigger context by 67.4%).

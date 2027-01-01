@@ -177,6 +177,38 @@ class TestLintZhCategories(unittest.TestCase):
             ]
             self.assertEqual(bad, [], f"规则建议本身命中禁用词：{text} -> {bad}")
 
+    def test_inline_ignore_directives(self) -> None:
+        md_doc = "\n".join(
+            [
+                "<!-- humanizer-ignore -->",
+                "> 台账 门禁 SHA-256 收口。",
+                "大厅门禁刷卡，校验值 SHA-256。 <!-- humanizer-ignore: buzzword -->",
+                "容器限额 224 MiB。",
+                "磁盘 50 MB。 <!-- humanizer-ignore: unit-mix -->",
+            ]
+        )
+        findings = lint_zh.scan_text(md_doc, path="inline.md")
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].line, 3)
+        self.assertEqual(findings[0].category, "code-leak")
+        self.assertEqual(findings[0].match, "SHA-256")
+
+        tex_doc = "\n".join(
+            [
+                "% humanizer-ignore",
+                "门禁系统实证分析。",
+                "正文含收口。",
+            ]
+        )
+        tex_findings = lint_zh.scan_text(tex_doc, path="paper.tex", is_markdown=False)
+        self.assertEqual(len(tex_findings), 1)
+        self.assertEqual(tex_findings[0].line, 3)
+        self.assertEqual(tex_findings[0].match, "收口")
+
+    def test_readme_passes_strict_lint(self) -> None:
+        findings = lint_zh.scan_paths([ROOT / "README.md"])
+        self.assertEqual(findings, [], f"README.md 存在未忽略的命中项：{findings}")
+
     def test_example_after_sections_are_clean(self) -> None:
         examples_dir = ROOT / "examples"
         files = sorted(examples_dir.glob("0[1-4]-*.md"))

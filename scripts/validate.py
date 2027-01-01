@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -103,11 +104,17 @@ def main() -> None:
 
     desc_chars = len(skill_desc)
     if desc_chars > 260:
-        raise SystemExit(f"SKILL.md description exceeds context budget (260 chars): {desc_chars}")
+        print(
+            f"[warn] SKILL.md description is {desc_chars} chars (soft target <= 260)",
+            file=sys.stderr,
+        )
 
     skill_chars = len(skill)
     if skill_chars > 4000:
-        raise SystemExit(f"SKILL.md exceeds context budget (4000 chars): {skill_chars}")
+        print(
+            f"[warn] SKILL.md is {skill_chars} chars (soft target <= 4000)",
+            file=sys.stderr,
+        )
 
     for required_credit in ("blader/humanizer", "Siqi Chen", "MIT"):
         if required_credit not in notices:

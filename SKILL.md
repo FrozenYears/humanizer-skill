@@ -1,10 +1,10 @@
 ---
 name: humanizer
 description: |
-  Rewrite or review Chinese technical docs (README, proposals, reports, ADRs) and English prose so they read like a clear human engineer rather than AI; load branch references only when relevant.
+  Rewrite or review Chinese technical docs (README, proposals, reports, ADRs) and English prose so they read like a clear human engineer rather than AI (去 AI 味、润色中文技术文档与英文散文); load branch references only when relevant.
 license: MIT
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Humanizer：去 AI 味、理顺逻辑与可读性打磨
@@ -16,7 +16,7 @@ metadata:
 - **中文主轨**：直接按本文件执行。
 - **黑话替换表与结构模板细节**：长文深改时读取 [`references/chinese-lexicon.md`](references/chinese-lexicon.md)。
 - **图表、表格排版、LaTeX/Word 模板或多模型交叉审稿**：涉及时读取 [`references/visual-and-doc-layout.md`](references/visual-and-doc-layout.md)。
-- **英文散文与英文改写**：单独切换至 [`references/english-prose-patterns.md`](references/english-prose-patterns.md)（上游 `blader/humanizer` v5.0.2 / `4440bf2`，不混用中文规则）。
+- **英文散文与英文改写**：单独切换至 [`references/english-prose-patterns.md`](references/english-prose-patterns.md)（同步自上游 `blader/humanizer`，不混用中文规则）。
 - **脱离 Skill 复用或对齐语感**：查看 [`references/universal-prompt.md`](references/universal-prompt.md) 与 [`examples/`](examples/README.md)。
 
 ## 事实保护与保留边界
@@ -33,10 +33,11 @@ metadata:
 
 1. **确认读者与场景**：默认对方没看过一行源码，据此定下详略与篇幅，先搭“先总后分”的骨架。
 2. **按逻辑重写**：段落别扭时按“问题 → 做法 → 对比/结果”重排，不靠机械换词凑通顺。
-3. **对照 7 条准则扫雷**：纯文本（`.md`、`.tex`、`.txt`）可选先跑 `python scripts/lint_zh.py <路径>` 快速排查。
-4. **输出终稿**：
-   - 粘贴文本或嵌入写作时，直接给干净终稿；若有事实缺口或需作者确认的事项，放在正文外用一两句简明提示。
-   - 修改指定文件时，先完整读盘，仅改正文；保留真实代码块、命令、URL 与接口签名，但正文中泄露的裸文件名、内部路径、状态键或待办标记即使带反引号也应清理或改成章节/模块说明。
+3. **对照 7 条准则扫雷**：纯文本（`.md`、`.tex`、`.txt`）可选先跑 `python <本技能目录>/scripts/lint_zh.py <路径>` 快速排查。
+4. **输出模式**：
+   - **仅审查不改稿**（用户只让查问题或先别动原稿时）：按位置列出问题、原因与改法建议，不修改原文件。
+   - **改写文本或嵌入写作**：直接给干净终稿；若从正文清出了 `TODO`、待填项或发现事实缺口，放在正文外用一两句提醒作者。
+   - **修改指定文件**：先完整读盘，仅改正文；保留真实代码块、命令、URL 与接口签名，但正文中泄露的裸文件名、内部路径、状态键或待办标记即使带反引号也应清理或改成章节/模块说明。
 
 ## 7 条中文核心准则
 
@@ -44,7 +45,7 @@ metadata:
 把 `台账`、`门禁`、`冻结基线`、`收口`、`口径`、`动线`、`底座`、`零xx` 等黑话换成项目真实机制对应的人话，不擅自补原文没有的版本号或能力。公认缩写（如 `CI`、`MCP`）首次出现配简洁中文说明。完整对照见 [`references/chinese-lexicon.md`](references/chinese-lexicon.md)。
 
 ### 2. 平实克制，远离装“说人话”的标语腔
-保持冷静、具体、有因果的开发者语气，避开 `大白话`、`不掺水分`、`一眼懂`、`不编数字`、`秒级踢线` 等海报口号。面向企业的产品，业务主语写“企业”“用户”或“业务人员”，不要错写成开发“团队”。
+保持冷静、具体、有因果的开发者语气，避开 `大白话`、`不掺水分`、`一眼懂`、`不编数字`、`秒级踢线` 等海报口号；删掉标语词时保留背后的真实功能（如将 `翻成大白话` 改为“转为中文说明”，别连功能一起删）。面向企业的产品，业务主语写“企业”“用户”或“业务人员”，不要错写成开发“团队”。
 
 ### 3. 不预设读者看过代码，清掉内部痕迹
 讲底层实现前先像给产品经理说明那样概括用途与整体流程，再解释必要名词和数字来源。用章节或功能页面名替代裸文件名、内部路径、变量名和内部模型代号；不要拿 `SHA-256` 背书严谨性；给作者看的备注或 `TODO` 一律移到正文之外。
