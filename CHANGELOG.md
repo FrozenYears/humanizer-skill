@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.3
+
+- Rewrote `README.md` with a simpler developer opening, moved installation instructions above the rule table, shortened the before/after showcase, and collapsed update/maintenance commands.
+- Refined the 7 pattern headings in `SKILL.md` (and mirrored them in `README.md`) to read more directly.
+- Clarified in `SKILL.md` and `references/chinese-lexicon.md` not to over-correct casual particles into abrupt endings (natural `……即可` is preferred over clipped fragments).
+
 ## 1.3.2
 
 - Added explicit guidance against performative casual tutorial tone (`包里有什么`, `怎么选最省事`, `……就行`, `……就能用`) and stacked multi-adjective noun phrases (`零依赖中文静态预检工具`, `轻量渐进披露主轨`) across `SKILL.md`, `references/chinese-lexicon.md`, and `references/universal-prompt.md`.
