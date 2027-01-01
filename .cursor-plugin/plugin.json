@@ -1,7 +1,7 @@
 {
   "name": "humanizer",
   "description": "Rewrite or review Chinese technical docs (README, proposals, reports, ADRs) and English prose so they read like a clear human engineer rather than AI (去 AI 味、润色中文技术文档与英文散文); load branch references only when relevant.",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "author": {
     "name": "FrozenYears"
   },

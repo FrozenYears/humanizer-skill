@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2
+
+- Added explicit guidance against performative casual tutorial tone (`包里有什么`, `怎么选最省事`, `……就行`, `……就能用`) and stacked multi-adjective noun phrases (`零依赖中文静态预检工具`, `轻量渐进披露主轨`) across `SKILL.md`, `references/chinese-lexicon.md`, and `references/universal-prompt.md`.
+- Cleaned remaining instances of those phrasings in `README.md` and `examples/README.md`.
+
 ## 1.3.1
 
 - Scoped the context-first opening rule in `SKILL.md` so short documents (PR descriptions, changelogs) dive straight into the point instead of forcing a product-positioning intro.

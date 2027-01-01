@@ -7,7 +7,7 @@
 **目录**：[改写效果](#改写效果) · [7 条核心准则](#7-条核心准则) · [安装与使用](#安装与使用) · [静态预检与维护](#静态预检与维护) · [仓库结构](#仓库结构) · [致谢与许可](#致谢与许可)
 
 > [!TIP]
-> **怎么选最省事**：用 Claude Code / Codex / Gemini / Antigravity / OpenCode 的话，直接把本仓库装进全局 `skills/` 目录；在网页端或其他模型里临时改稿，打开 [`references/universal-prompt.md`](references/universal-prompt.md) 复制提示词就能用。
+> 使用 Claude Code、Codex、Gemini、Antigravity 或 OpenCode 时，将本仓库安装到全局 `skills/` 目录；在网页端或其他模型中临时改稿，直接复制 [`references/universal-prompt.md`](references/universal-prompt.md) 中的提示词。
 
 ## 改写效果
 
@@ -23,16 +23,16 @@
 ## 7 条核心准则
 
 > [!NOTE]
-> [`SKILL.md`](SKILL.md) 采用轻量渐进披露设计：常驻 `description` 约 220 字符，正文精简在约 65 行，只放核心 7 条准则与路由指针；黑话词表、图表排版规范、英文 26 条规则和示例都按需读取，平时不占无关任务的上下文。
+> [`SKILL.md`](SKILL.md) 采用按需加载设计：常驻 `description` 约 220 字符，正文精简在约 65 行，只放核心 7 条准则与路由指针；黑话词表、图表排版规范、英文 26 条规则和示例都按需读取，平时不占无关任务的上下文。
 
 | # | 核心准则 | 解决的问题 |
 |---|---|---|
 | 1 | **用正常工程表达替代 AI 黑话** | 把 `台账`、`门禁`、`冻结基线`、`收口`、`口径`、`动线`、`底座`、`零xx` 换成符合实际机制的工程表达；细表见 [`references/chinese-lexicon.md`](references/chinese-lexicon.md) |
-| 2 | **平实克制，远离装“说人话”的标语腔** | 避开 `大白话`、`不掺水分`、`一眼懂`、`不编数字` 等口号腔，删标语词时保留真实功能；区分企业与开发团队主语 |
+| 2 | **平实克制，远离装“说人话”的标语腔** | 避开 `大白话`、`不掺水分`、`一眼懂`、`包里有什么`、`……就行` 等口号与讲解腔，删标语词时保留真实功能；区分企业与开发团队主语 |
 | 3 | **不预设读者看过代码，清掉内部痕迹** | 清掉未解释的函数/变量名、内部模型代号、裸文件名、哈希背书和给作者看的提醒/待办 |
 | 4 | **篇幅服从逻辑，不压缩成电报也不注水** | 长文档先交代业务背景与定位，短文直接切入主题；保留因果衔接，按使用顺序合理分类 |
 | 5 | **靠工程权衡与事实体现专业度** | 选型从性能、占用、冗余、成本出发；不复读评分表或自夸加分项；删未要求的冗余栏位；如实说明实验局限 |
-| 6 | **拆掉中文模板句与冗余装饰** | 去掉无必要的 `不是…而是…`、套话转场、强制三段排比、机械粗体标签、单句升华和满屏 emoji；英文独立走 [`references/english-prose-patterns.md`](references/english-prose-patterns.md) |
+| 6 | **拆掉中文模板句与冗余装饰** | 去掉无必要的 `不是…而是…`、套话转场、长定语堆叠、强制三段排比、机械粗体标签、单句升华和满屏 emoji；英文独立走 [`references/english-prose-patterns.md`](references/english-prose-patterns.md) |
 | 7 | **图表可读性、排版与多模型审稿隔离** | 图表用代码/专业工具绘制并按版面设计字号、核对单位/舍入/表格行距、保留官方 Word 配色；子模型只审事实，主控定文风；细则见 [`references/visual-and-doc-layout.md`](references/visual-and-doc-layout.md) |
 
 ## 安装与使用
@@ -60,7 +60,7 @@ git -C "$HOME\.agents\skills\humanizer" pull
 
 ### 方式二：下载 Release 压缩包（免 Git）
 
-从本仓库的 [Releases 页面](https://github.com/FrozenYears/humanizer-skill/releases) 下载最新 `humanizer-skill-v*.zip`，解压后将里面的 `humanizer/` 文件夹放到 `~/.agents/skills/` 或 `~/.claude/skills/` 下即可。
+从本仓库的 [Releases 页面](https://github.com/FrozenYears/humanizer-skill/releases) 下载最新 `humanizer-skill-v*.zip`，解压后将 `humanizer/` 目录放入 `~/.agents/skills/` 或 `~/.claude/skills/`。
 
 ### 方式三：Claude Code 插件
 
@@ -77,14 +77,14 @@ git -C "$HOME\.agents\skills\humanizer" pull
 - **版本 A（完整版）**：写或深度改写方案、README、报告、申报书时贴进去。
 - **版本 B（精简版）**：放进 System Prompt / Custom Instructions 做日常约束。
 
-### 日常怎么叫它
+### 调用方式
 
 - **改稿**：输入 `/humanizer` 并附上原文或文件路径，或者直接说“用 humanizer 改一下这份文档”。
 - **只审不改**：加上一句“只审不改”，它会按位置列出问题、原因和改法，不动你的原文件。
 
 ## 静态预检与维护
 
-仓库自带零第三方依赖的中文静态预检脚本 [`scripts/lint_zh.py`](scripts/lint_zh.py)，支持文件、目录和标准输入（`-`）：
+仓库自带中文文本检查脚本 [`scripts/lint_zh.py`](scripts/lint_zh.py)（无第三方依赖），支持文件、目录和标准输入（`-`）：
 
 ```bash
 # 扫描文档或目录（支持 .md / .tex / .txt；跳过非文本文件并提示）
@@ -117,7 +117,7 @@ python -m unittest discover -s tests -v
 
 ```text
 humanizer-skill/
-├── SKILL.md                             # 主技能文件（中文主轨 + 路由 + 事实保护）
+├── SKILL.md                             # 主技能文件（中文核心规则 + 路由 + 事实保护）
 ├── examples/                            # 4 组脱敏前后对照示例（README、选型、简介、ADR）
 ├── references/
 │   ├── chinese-lexicon.md               # 中文黑话替换表与结构模板参考（按需读取）
@@ -125,9 +125,9 @@ humanizer-skill/
 │   ├── english-prose-patterns.md        # 上游 blader/humanizer 英文 26 条规则（MIT）
 │   └── universal-prompt.md              # 可直接复制粘贴的完整版 / 精简版通用 Prompt
 ├── scripts/
-│   ├── lint_zh.py                       # 零依赖中文文档静态预检工具（含 stdin 与行内豁免）
+│   ├── lint_zh.py                       # 中文文本检查脚本（无第三方依赖，支持 stdin 与行内豁免）
 │   ├── sync_upstream_english.py         # 同步上游英文规则（支持 --check 与 --ref）
-│   └── validate.py                      # 零依赖结构、版本号、链接与致谢校验
+│   └── validate.py                      # 仓库结构、版本号、链接与致谢校验（无第三方依赖）
 ├── tests/
 │   └── test_lint_zh.py                  # lint_zh.py、示例终稿与 README 回归测试
 ├── .github/workflows/validate.yml       # GitHub Actions 自动校验与单测
