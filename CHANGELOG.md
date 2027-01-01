@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+- Scoped the context-first opening rule in `SKILL.md` so short documents (PR descriptions, changelogs) dive straight into the point instead of forcing a product-positioning intro.
+- Added stdin (`-`) support to `scripts/lint_zh.py` with tests so clipboard or piped snippets can be checked directly without temp files.
+- Upgraded `README.md` with clear callouts, Claude Code plugin and Release zip install methods, clipboard lint examples, and removed the remaining hardcoded upstream version from the directory tree.
+
 ## 1.3.0
 
 - Fixed `SKILL.md` lint command path from relative `scripts/lint_zh.py` to `<本技能目录>/scripts/lint_zh.py` so it works from any user repository.

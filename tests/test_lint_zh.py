@@ -205,6 +205,26 @@ class TestLintZhCategories(unittest.TestCase):
         self.assertEqual(tex_findings[0].line, 3)
         self.assertEqual(tex_findings[0].match, "收口")
 
+    def test_stdin_input(self) -> None:
+        orig_stdin = sys.stdin
+        try:
+            sys.stdin = io.StringIO("本轮收口已完成。\n")
+            buf_hit = io.StringIO()
+            with redirect_stdout(buf_hit):
+                rc_hit = lint_zh.main(["-", "--strict"])
+            self.assertEqual(rc_hit, 1)
+            self.assertIn("<stdin>:1:3", buf_hit.getvalue())
+            self.assertIn("收口", buf_hit.getvalue())
+
+            sys.stdin = io.StringIO("本轮修改已完成，全部测试通过。\n")
+            buf_ok = io.StringIO()
+            with redirect_stdout(buf_ok):
+                rc_ok = lint_zh.main(["-", "--strict"])
+            self.assertEqual(rc_ok, 0)
+            self.assertIn("未发现命中项", buf_ok.getvalue())
+        finally:
+            sys.stdin = orig_stdin
+
     def test_readme_passes_strict_lint(self) -> None:
         findings = lint_zh.scan_paths([ROOT / "README.md"])
         self.assertEqual(findings, [], f"README.md 存在未忽略的命中项：{findings}")

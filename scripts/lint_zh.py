@@ -363,21 +363,41 @@ def scan_paths_with_stats(
     *,
     ignore: frozenset[str] = frozenset(),
 ) -> tuple[list[Finding], int, list[Path]]:
-    """扫描一组文件或目录，返回问题列表、实际扫描文件数与被跳过的不支持文件。"""
-    files, skipped_unsupported = collect_target_files(list(paths))
+    """扫描一组文件、目录或标准输入（-），返回问题列表、实际扫描数量与跳过的文件。"""
+    raw_paths = list(paths)
+    use_stdin = any(str(p) == "-" for p in raw_paths)
+    fs_paths = [p for p in raw_paths if str(p) != "-"]
+
     findings: list[Finding] = []
-    for file_path in files:
-        content = file_path.read_text(encoding="utf-8")
-        is_md = file_path.suffix.lower() == ".md"
+    scanned_count = 0
+    skipped_unsupported: list[Path] = []
+
+    if use_stdin:
+        if hasattr(sys.stdin, "reconfigure"):
+            sys.stdin.reconfigure(encoding="utf-8")
+        content = sys.stdin.read()
         findings.extend(
-            scan_text(
-                content,
-                path=_display_path(file_path),
-                is_markdown=is_md,
-                ignore=ignore,
-            )
+            scan_text(content, path="<stdin>", is_markdown=True, ignore=ignore)
         )
-    return findings, len(files), skipped_unsupported
+        scanned_count += 1
+
+    if fs_paths:
+        files, skipped_unsupported = collect_target_files(fs_paths)
+        for file_path in files:
+            content = file_path.read_text(encoding="utf-8")
+            is_md = file_path.suffix.lower() == ".md"
+            findings.extend(
+                scan_text(
+                    content,
+                    path=_display_path(file_path),
+                    is_markdown=is_md,
+                    ignore=ignore,
+                )
+            )
+        scanned_count += len(files)
+
+    findings.sort(key=lambda item: (item.path, item.line, item.column, item.category))
+    return findings, scanned_count, skipped_unsupported
 
 
 def scan_paths(
@@ -412,7 +432,7 @@ def build_parser() -> argparse.ArgumentParser:
         "paths",
         nargs="*",
         default=["."],
-        help="要扫描的文本文件或目录（仅支持 .md/.tex/.txt，默认当前目录）",
+        help="要扫描的文本文件、目录或 -（从标准输入读取；文件仅支持 .md/.tex/.txt）",
     )
     parser.add_argument(
         "--json",
