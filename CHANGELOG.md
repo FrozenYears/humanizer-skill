@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- Decoupled negative-example word lists from `SKILL.md` and `README.md` into `references/chinese-lexicon.md` with direct section anchor links, reducing repeated anti-example exposure in the main skill file.
+
 ## 1.4.0
 
 - Removed `scripts/lint_zh.py`, `tests/test_lint_zh.py`, and the `<!-- humanizer-ignore -->` syntax to keep the repository lightweight and focused on the Skill and reference guides.

@@ -4,7 +4,7 @@ description: |
   Rewrite or review Chinese technical docs (README, proposals, reports, ADRs) and English prose so they read like a clear human engineer rather than AI (去 AI 味、润色中文技术文档与英文散文); load branch references only when relevant.
 license: MIT
 metadata:
-  version: "1.4.0"
+  version: "1.4.1"
 ---
 
 # Humanizer：去 AI 味与可读性润色
@@ -14,7 +14,7 @@ metadata:
 ## 路由（按需读取）
 
 - **中文技术文档**：直接按本文件执行。
-- **替换词表与句式参考**：深度重写长文时读取 [`references/chinese-lexicon.md`](references/chinese-lexicon.md)。
+- **反例清单与替换参考**：需要对照具体反例词表或深度重写长文时读取 [`references/chinese-lexicon.md`](references/chinese-lexicon.md)。
 - **图表、表格排版、LaTeX/Word 模板或多模型交叉审稿**：涉及时读取 [`references/visual-and-doc-layout.md`](references/visual-and-doc-layout.md)。
 - **英文散文与英文改写**：单独切换至 [`references/english-prose-patterns.md`](references/english-prose-patterns.md)（同步自上游 `blader/humanizer`，不混用中文规则）。
 - **脱离 Skill 复用或对齐语感**：查看 [`references/universal-prompt.md`](references/universal-prompt.md) 与 [`examples/`](examples/README.md)。
@@ -42,13 +42,13 @@ metadata:
 ## 7 条核心规则
 
 ### 1. 替换 AI 黑话与生造词
-将 `台账`、`门禁`、`冻结基线`、`收口`、`口径`、`动线`、`底座`、`零xx` 等黑话替换为符合项目真实机制的常用工程表达，不擅自补充原文没有的版本号或能力。公认缩写（如 `CI`、`MCP`）首次出现时附简洁中文说明。完整对照见 [`references/chinese-lexicon.md`](references/chinese-lexicon.md)。
+将生僻或空泛的 AI 黑话替换为符合项目实际机制的常用工程表达，不擅自补充原文没有的版本号或能力；公认缩写（如 `CI`、`MCP`）首次出现时附简洁中文说明。具体反例与替换表见 [`references/chinese-lexicon.md`](references/chinese-lexicon.md#常见-ai-黑话与生造词)。
 
 ### 2. 避免刻意口语化与标语腔
-保持冷静、具体、逻辑清晰的书面表达。既避免 `大白话`、`不掺水分`、`一眼懂`、`不编数字`、`秒级踢线` 等标语腔，也避免刻意装熟的口语化用词（如 `包里有什么`、`怎么选最省事`、`……就行`、`……就能用`、`翻车`、`扫雷`、`大实话`、`别……`）。删除标语词时应保留其背后的真实功能（如将 `翻成大白话` 改为“转为中文说明”）；使用平实正常的书面连接词和收尾词（如“避免”“不要”“即可”“则”）。面向企业的产品，业务主语应使用“企业”“用户”或“业务人员”，不要误写为开发“团队”。
+保持冷静、具体、逻辑清晰的书面表达，既避免宣传标语腔，也避免刻意装熟的口语化用词；使用“避免”“不要”“即可”“则”等平实书面连接词与收尾词，删去修饰词时保留其背后的真实功能。面向企业的产品，业务主语应使用“企业”“用户”或“业务人员”，不要误写为开发“团队”。反例清单见 [`references/chinese-lexicon.md`](references/chinese-lexicon.md#标语腔与刻意口语化表达)。
 
 ### 3. 不预设读者看过代码，清理内部痕迹
-解释底层实现前，先用概括性语言说明用途与整体流程，再补充必要名词和数字来源。使用章节或功能页面名称替代裸文件名、内部路径、变量名和内部模型代号；不要以 `SHA-256` 校验作为严谨性的证明；给作者看的备注或 `TODO` 一律移到正文之外。
+解释底层实现前，先用概括性语言说明用途与整体流程，再补充必要名词和数字来源。使用章节或功能页面名称替代裸文件名、内部路径、变量名和内部模型代号；不要以哈希校验作为严谨性的证明；给作者看的备注或 `TODO` 一律移到正文之外。
 
 ### 4. 保持逻辑连贯，避免过度压缩或冗余
 撰写简介、方案、README 等面向陌生读者的文档时，开篇先交代业务场景、痛点和产品定位，再展开技术细节；PR 说明、变更记录等短文则直接切入主题。保留句子间的因果、转折与对比衔接，不要为求简短剪成缺乏过渡的碎短句；章节和列表按业务或用户实际使用顺序组织。
@@ -57,7 +57,7 @@ metadata:
 技术选型从性能、内存占用、组件冗余和维护成本出发说明取舍。不要复读评分表，不要直白自夸加分项，删除封面或表单中未要求的冗余栏位。遇到效果未提升的对照实验，如实说明可能原因（如自行采集的数据有限、覆盖不充分）。
 
 ### 6. 去除模板句式、长定语与多余装饰
-删除无必要的 `不是……而是……`（仅在需要纠正读者误解时保留对比），清理 `值得注意的是`、`综上所述`、强行三段排比、机械粗体小标签、段尾升华、聊天客套和多余 emoji。避免在单一名词前堆叠三四个修饰语（如将 `零依赖中文静态预检工具` 拆开说明）。英文稿件请改读 [`references/english-prose-patterns.md`](references/english-prose-patterns.md)。
+删除无必要的转折模板句（仅在需要纠正读者误解时保留对比）、套话转场、强行排比、机械粗体小标签、段尾升华、聊天客套和多余 emoji，避免在单一名词前堆叠多层修饰语。具体反例见 [`references/chinese-lexicon.md`](references/chinese-lexicon.md#模板句式与多余修饰)；英文稿件请改读 [`references/english-prose-patterns.md`](references/english-prose-patterns.md)。
 
 ### 7. 图表排版清晰，多模型审稿保持文风独立
 多步链路、双模式架构与指标对比优先用代码或专业工具绘图，不要使用纯文生图模型生成含中文文字的图表。确保缩放后字号清晰、单位一致、多行表格留白充足、官方 Word 模板保留原配色。汇总多个模型的审稿意见时，仅采纳经核实的事实与逻辑纠错，不照搬它们的行文风格。细则见 [`references/visual-and-doc-layout.md`](references/visual-and-doc-layout.md)。

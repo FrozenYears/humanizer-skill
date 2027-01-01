@@ -65,12 +65,12 @@ git -C "$HOME\.agents\skills\humanizer" pull
 
 | # | 规则 | 解决的问题 |
 |---|---|---|
-| 1 | **替换 AI 黑话与生造词** | 将 `台账`、`门禁`、`冻结基线`、`收口`、`口径`、`动线`、`底座`、`零xx` 替换为符合实际机制的表达；完整词表见 [`references/chinese-lexicon.md`](references/chinese-lexicon.md) |
-| 2 | **避免刻意口语化与标语腔** | 避开标语腔与装熟口语，保留其背后的真实功能，使用“避免”“不要”“即可”“则”等自然书面表达 |
+| 1 | **替换 AI 黑话与生造词** | 将生僻空泛的 AI 黑话替换为符合实际机制的工程表达；反例与替换表见 [`references/chinese-lexicon.md`](references/chinese-lexicon.md#常见-ai-黑话与生造词) |
+| 2 | **避免刻意口语化与标语腔** | 避开标语腔与装熟口语，使用“避免”“不要”“即可”“则”等自然书面表达；反例见 [`references/chinese-lexicon.md`](references/chinese-lexicon.md#标语腔与刻意口语化表达) |
 | 3 | **不预设读者看过代码，清理内部痕迹** | 清理未解释的函数/变量名、内部模型代号、裸文件名、哈希背书和内部待办备注 |
 | 4 | **保持逻辑连贯，避免过度压缩或冗余** | 简介/方案/README 先交代场景与定位，PR/变更记录等短文则直接切入主题，保留因果衔接 |
 | 5 | **用工程权衡与实测事实说明价值** | 选型从性能、占用、冗余和维护成本出发；不复读评分表或自夸加分项；删除未要求的冗余栏位；如实说明实验局限 |
-| 6 | **去除模板句式、长定语与多余装饰** | 去除无必要的 `不是…而是…`、套话转场、长定语堆叠、强行排比、机械粗体标签、段尾升华和 emoji；英文则改读 [`references/english-prose-patterns.md`](references/english-prose-patterns.md) |
+| 6 | **去除模板句式、长定语与多余装饰** | 去除无必要的转折模板句、套话转场、长定语堆叠、强行排比、机械粗体标签、段尾升华和 emoji；反例见 [`references/chinese-lexicon.md`](references/chinese-lexicon.md#模板句式与多余修饰)，英文则改读 [`references/english-prose-patterns.md`](references/english-prose-patterns.md) |
 | 7 | **图表排版清晰，多模型审稿保持文风独立** | 用代码或专业工具绘图，确保字号清晰、单位一致、表格留白充足；汇总多模型审稿意见时仅采纳已核实的事实纠错；细则见 [`references/visual-and-doc-layout.md`](references/visual-and-doc-layout.md) |
 
 ## 目录结构
@@ -80,7 +80,7 @@ humanizer-skill/
 ├── SKILL.md                             # 核心规则与按需路由
 ├── examples/                            # 4 组改写前后示例（README、选型、简介、ADR）
 ├── references/
-│   ├── chinese-lexicon.md               # 中文替换词表与句式参考
+│   ├── chinese-lexicon.md               # 中文反例清单与替换参考
 │   ├── visual-and-doc-layout.md         # 图表、表格、LaTeX/Word 排版与审稿隔离
 │   ├── english-prose-patterns.md        # 上游 blader/humanizer 英文 26 条规则（MIT）
 │   └── universal-prompt.md              # 独立可用的通用 Prompt（版本 A / B）
