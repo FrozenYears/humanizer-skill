@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+
+- Removed `scripts/lint_zh.py`, `tests/test_lint_zh.py`, and the `<!-- humanizer-ignore -->` syntax to keep the repository lightweight and focused on the Skill and reference guides.
+- Withdrew the premature `v1.3.1` tag and GitHub Release.
+- Rewrote `SKILL.md`, `README.md`, `references/`, and `examples/` in calm, standard written Chinese, removing both bureaucratic AI jargon and overly colloquial filler words (`别`, `翻车`, `扫雷`, `大实话`, `注水`, `带偏`, `压成电报`).
+
 ## 1.3.3
 
 - Rewrote `README.md` with a simpler developer opening, moved installation instructions above the rule table, shortened the before/after showcase, and collapsed update/maintenance commands.

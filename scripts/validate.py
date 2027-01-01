@@ -121,7 +121,6 @@ def main() -> None:
             raise SystemExit(f"THIRD_PARTY_NOTICES.md missing required attribution: {required_credit}")
 
     for required_file in (
-        ROOT / "scripts" / "lint_zh.py",
         ROOT / "references" / "chinese-lexicon.md",
         ROOT / "references" / "visual-and-doc-layout.md",
     ):
