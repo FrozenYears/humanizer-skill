@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""中文技术文档去 AI 味静态预检工具（零第三方依赖）。"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from collections.abc import Iterable, Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+TARGET_EXTENSIONS = frozenset({".md", ".tex", ".txt"})
+SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "__pycache__"})
+ALL_CATEGORIES = (
+    "buzzword",
+    "fake-casual",
+    "ai-template",
+    "code-leak",
+    "rubric-parrot",
+    "unit-mix",
+)
+
+BINARY_UNIT_RE = re.compile(r"(?<![A-Za-z])(?:KiB|MiB|GiB)(?![A-Za-z])")
+DECIMAL_UNIT_RE = re.compile(r"(?<![A-Za-z])(?:KB|MB|GB)(?![A-Za-z])")
+FRONTMATTER_RE = re.compile(r"\A---\n.*?\n---(?:\n|\Z)", re.DOTALL)
+FENCED_CODE_RE = re.compile(
+    r"(?ms)^([ \t]*)(`{3,}|~{3,})[^\n]*\n.*?^[ \t]*\2[ \t]*$"
+)
+INLINE_CODE_RE = re.compile(r"(`+)([^`\n]+?)\1")
+
+
+@dataclass(frozen=True)
+class Rule:
+    category: str
+    pattern: re.Pattern[str]
+    suggestion: str
+
+
+@dataclass(frozen=True)
+class Finding:
+    path: str
+    line: int
+    column: int
+    category: str
+    match: str
+    suggestion: str
+
+
+RULES: tuple[Rule, ...] = (
+    # 1. AI 黑话与伪专业词
+    Rule("buzzword", re.compile(r"台账"), "改为“记录”“清单”“汇总表”或“审计日志”"),
+    Rule("buzzword", re.compile(r"门禁"), "改为“自动检查”“CI 检查”或“提交校验”"),
+    Rule("buzzword", re.compile(r"冻结基线"), "改为“当前版本”“正式版”或“已定稿代码”"),
+    Rule("buzzword", re.compile(r"收口"), "改为“收尾”“完成”“整理完毕”或“合入主干”"),
+    Rule("buzzword", re.compile(r"口径"), "按语境写实为“标准”“方式”“规则”“定义”或“时间范围”"),
+    Rule("buzzword", re.compile(r"交互动线"), "改为“操作流程”“使用顺序”或“浏览路径”"),
+    Rule("buzzword", re.compile(r"实证"), "改为“实测”“实验结果”或“验证数据”"),
+    Rule("buzzword", re.compile(r"负向保留"), "改为“对照未见提升（未采用）”或如实交代原因"),
+    Rule("buzzword", re.compile(r"赋能"), "删掉或直接写清具体提供了什么功能或帮助"),
+    Rule("buzzword", re.compile(r"抓手"), "删掉或直接写清具体的工具、机制或入口"),
+    Rule("buzzword", re.compile(r"闭环"), "删掉或直接说明从输入到结果经历了哪些步骤"),
+    Rule("buzzword", re.compile(r"范式"), "改为“模式”“做法”或“流程”"),
+    Rule("buzzword", re.compile(r"颠覆性"), "删掉空泛夸张词，用实测对比说明变化"),
+    Rule("buzzword", re.compile(r"零外发"), "写实描述边界，例如“默认纯本地模板，可选外部或企业本地部署模型”"),
+    Rule("buzzword", re.compile(r"零异常"), "改为“未出现异常”或“运行正常”"),
+    Rule("buzzword", re.compile(r"零报错"), "改为“未出现报错”或“无报错”"),
+    Rule("buzzword", re.compile(r"零\s*OOM"), "改为“未发生内存溢出”"),
+    Rule("buzzword", re.compile(r"零侵入"), "说明具体集成方式，例如“无需修改现有业务代码”"),
+    Rule("buzzword", re.compile(r"零感知"), "改为具体的耗时或影响说明"),
+    # 2. 刻意装“说人话”的假自然腔与营销标语
+    Rule("fake-casual", re.compile(r"大白话"), "改为“中文说明”“直白表述”或直接给出具体解释"),
+    Rule("fake-casual", re.compile(r"不掺水分"), "改为客观描述，如“按实际公布时间过滤，避免混入未来数据”"),
+    Rule("fake-casual", re.compile(r"一眼懂"), "改为“清晰直观”或说明具体怎么降低理解门槛"),
+    Rule("fake-casual", re.compile(r"不编数字"), "改为“回答中的数值均绑定可核对的数据来源”"),
+    Rule("fake-casual", re.compile(r"硬性拦截"), "改为“拦截”并说明拦截条件"),
+    Rule("fake-casual", re.compile(r"秒级踢线"), "写实描述检测耗时与处理动作"),
+    Rule("fake-casual", re.compile(r"极致丝滑"), "删掉营销形容词，用响应时间等具体体验说明"),
+    Rule("fake-casual", re.compile(r"降维打击"), "删掉夸张比喻，用具体数据对比说明差异"),
+    # 3. 结构型 AI 模板
+    Rule("ai-template", re.compile(r"不是[^，。；\n]{1,24}而是"), "除非读者确实存在误解需要纠正，否则直接陈述正面事实"),
+    Rule("ai-template", re.compile(r"不仅[^，。；\n]{1,24}更是"), "拆开平实陈述，减少拔高和排比感"),
+    Rule("ai-template", re.compile(r"值得注意的是"), "删掉转场套话，直接写后面的事实"),
+    Rule("ai-template", re.compile(r"综上所述"), "删掉总结套话，直接收束或停在最后一条事实"),
+    Rule("ai-template", re.compile(r"总而言之"), "删掉总结套话，直接给出结论"),
+    Rule("ai-template", re.compile(r"不言而喻"), "删掉空话，需要论证就把因果写出来"),
+    Rule("ai-template", re.compile(r"毫无疑问"), "删掉空话，让事实和数据说话"),
+    Rule("ai-template", re.compile(r"希望这对您有帮助"), "删掉聊天式结尾残留"),
+    # 4. 代码视角、哈希背书与内部信息泄漏
+    Rule("code-leak", re.compile(r"SHA-256"), "成品正文通常无需拿哈希背书严谨性，改写数据核对与一致性验证方式"),
+    Rule("code-leak", re.compile(r"sha256"), "成品正文通常无需拿哈希背书严谨性，改写数据核对与一致性验证方式"),
+    Rule("code-leak", re.compile(r"[A-Za-z]:\\Users\\"), "移除本机绝对路径或改为相对示意路径"),
+    Rule("code-leak", re.compile(r"/home/[a-zA-Z0-9_-]+/"), "移除本机绝对路径或改为相对示意路径"),
+    Rule("code-leak", re.compile(r"【提交前填写】"), "移除草稿占位提醒，应在对话里单独提示作者补充"),
+    Rule("code-leak", re.compile(r"\bTODO:"), "移除正文中的待办标记，应在对话或 Issue 中跟踪"),
+    Rule("code-leak", re.compile(r"\bFIXME:"), "移除正文中的待办标记，应在对话或 Issue 中跟踪"),
+    # 5. 复读评分表或自夸亮点
+    Rule("rubric-parrot", re.compile(r"评分表把"), "不要复读评分表，直接用工程做法和结果体现水平"),
+    Rule("rubric-parrot", re.compile(r"列为加分"), "不要直白提及加分项，改为正常陈述方案和实测结果"),
+    Rule("rubric-parrot", re.compile(r"是一个加分点"), "删掉自夸表达，用事实和对比自然说明优势"),
+    Rule("rubric-parrot", re.compile(r"这是加分项"), "删掉自夸表达，用事实和对比自然说明优势"),
+)
+
+
+def _blank_keep_newlines(text: str) -> str:
+    """将匹配片段替换为空格，同时保留换行符以维持原始行号与列号。"""
+    return "".join("\n" if ch == "\n" else " " for ch in text)
+
+
+def mask_non_prose(text: str, *, is_markdown: bool = True) -> str:
+    """屏蔽 YAML frontmatter、fenced code block 与行内代码，保留行列位置。"""
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    if is_markdown:
+        normalized = FRONTMATTER_RE.sub(
+            lambda m: _blank_keep_newlines(m.group(0)), normalized
+        )
+        normalized = FENCED_CODE_RE.sub(
+            lambda m: _blank_keep_newlines(m.group(0)), normalized
+        )
+        normalized = INLINE_CODE_RE.sub(
+            lambda m: _blank_keep_newlines(m.group(0)), normalized
+        )
+    return normalized
+
+
+def _offset_to_line_col(text: str, offset: int) -> tuple[int, int]:
+    line = text.count("\n", 0, offset) + 1
+    last_nl = text.rfind("\n", 0, offset)
+    column = offset + 1 if last_nl == -1 else offset - last_nl
+    return line, column
+
+
+def scan_text(
+    text: str,
+    *,
+    path: str = "<text>",
+    is_markdown: bool = True,
+    ignore: frozenset[str] = frozenset(),
+) -> list[Finding]:
+    """扫描单段文本并返回按出现位置排序的问题列表。"""
+    masked = mask_non_prose(text, is_markdown=is_markdown)
+    findings: list[Finding] = []
+
+    for rule in RULES:
+        if rule.category in ignore:
+            continue
+        for match in rule.pattern.finditer(masked):
+            line, col = _offset_to_line_col(masked, match.start())
+            findings.append(
+                Finding(
+                    path=path,
+                    line=line,
+                    column=col,
+                    category=rule.category,
+                    match=match.group(0),
+                    suggestion=rule.suggestion,
+                )
+            )
+
+    if "unit-mix" not in ignore:
+        bin_match = BINARY_UNIT_RE.search(masked)
+        dec_match = DECIMAL_UNIT_RE.search(masked)
+        if bin_match and dec_match:
+            first = bin_match if bin_match.start() <= dec_match.start() else dec_match
+            line, col = _offset_to_line_col(masked, first.start())
+            findings.append(
+                Finding(
+                    path=path,
+                    line=line,
+                    column=col,
+                    category="unit-mix",
+                    match=f"{bin_match.group(0)} / {dec_match.group(0)}",
+                    suggestion="同一文档内混用了二进制单位（KiB/MiB/GiB）与十进制单位（KB/MB/GB），请统一或明确说明换算口径",
+                )
+            )
+
+    findings.sort(key=lambda item: (item.path, item.line, item.column, item.category))
+    return findings
+
+
+def iter_target_files(paths: Sequence[Path]) -> list[Path]:
+    """收集待扫描的 .md/.tex/.txt 文件，自动跳过常见无关目录。"""
+    collected: list[Path] = []
+    seen: set[Path] = set()
+
+    for raw in paths:
+        target = raw.resolve()
+        if not target.exists():
+            raise FileNotFoundError(f"路径不存在：{raw}")
+        if target.is_file():
+            if target not in seen:
+                seen.add(target)
+                collected.append(target)
+            continue
+        for candidate in sorted(target.rglob("*")):
+            if any(part in SKIP_DIRS for part in candidate.relative_to(target).parts):
+                continue
+            if candidate.is_file() and candidate.suffix.lower() in TARGET_EXTENSIONS:
+                if candidate not in seen:
+                    seen.add(candidate)
+                    collected.append(candidate)
+
+    return collected
+
+
+def _display_path(file_path: Path) -> str:
+    cwd = Path.cwd().resolve()
+    try:
+        return file_path.relative_to(cwd).as_posix()
+    except ValueError:
+        return file_path.as_posix()
+
+
+def scan_paths(
+    paths: Iterable[Path],
+    *,
+    ignore: frozenset[str] = frozenset(),
+) -> list[Finding]:
+    """扫描一组文件或目录并汇总问题。"""
+    files = iter_target_files(list(paths))
+    findings: list[Finding] = []
+    for file_path in files:
+        content = file_path.read_text(encoding="utf-8")
+        is_md = file_path.suffix.lower() == ".md"
+        findings.extend(
+            scan_text(
+                content,
+                path=_display_path(file_path),
+                is_markdown=is_md,
+                ignore=ignore,
+            )
+        )
+    return findings
+
+
+def _parse_ignore(raw: str | None) -> frozenset[str]:
+    if not raw:
+        return frozenset()
+    items = frozenset(part.strip() for part in raw.split(",") if part.strip())
+    unknown = sorted(items - frozenset(ALL_CATEGORIES))
+    if unknown:
+        valid = ", ".join(ALL_CATEGORIES)
+        raise SystemExit(f"未知忽略类别：{', '.join(unknown)}（可选：{valid}）")
+    return items
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        description="扫描中文技术文档中的 AI 黑话、假口语、模板句、内部泄漏、评分表复读与单位混用。"
+    )
+    parser.add_argument(
+        "paths",
+        nargs="*",
+        default=["."],
+        help="要扫描的文件或目录（默认当前目录）",
+    )
+    parser.add_argument(
+        "--json",
+        action="store_true",
+        help="以 JSON 数组格式输出结果",
+    )
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="存在命中项时返回退出码 1",
+    )
+    parser.add_argument(
+        "--ignore",
+        default="",
+        help=f"忽略指定类别（逗号分隔），可选：{','.join(ALL_CATEGORIES)}",
+    )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    # Windows 控制台偶发 GBK 编码时强制使用 UTF-8 输出
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8")
+
+    args = build_parser().parse_args(argv)
+    ignore = _parse_ignore(args.ignore)
+    paths = [Path(p) for p in args.paths]
+
+    try:
+        findings = scan_paths(paths, ignore=ignore)
+    except (FileNotFoundError, OSError, UnicodeDecodeError) as exc:
+        print(f"扫描失败：{exc}", file=sys.stderr)
+        return 2
+
+    if args.json:
+        print(json.dumps([asdict(item) for item in findings], ensure_ascii=False, indent=2))
+    elif not findings:
+        print("未发现命中项。")
+    else:
+        for item in findings:
+            print(
+                f"{item.path}:{item.line}:{item.column} [{item.category}] "
+                f"{item.match} -> {item.suggestion}"
+            )
+        print(f"\n共发现 {len(findings)} 处待人工核对项。")
+
+    return 1 if (args.strict and findings) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -5,7 +5,7 @@ description: |
   Use when writing, editing, or reviewing READMEs, project proposals, competition submissions, application forms, ADRs, reports, or prose to remove AI slop (台账/门禁/口径/收口/零xx/伪装说人话/防御性废话), fix broken logic from over-compression, explain technical details from a zero-code reader perspective, audit diagram/table readability, or strip English AI tells (not-X-but-Y, forced triads, dashes, inflated claims).
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Humanizer：去 AI 味、理顺逻辑与可读性打磨
@@ -17,6 +17,7 @@ metadata:
 - **主轨（中文技术文档、方案、README、申报书、ADR、报告与中文文章）**：直接按本文件执行。
 - **并行轨（英文散文、文章与通用英文改写）**：读取 [`references/english-prose-patterns.md`](references/english-prose-patterns.md)，按其中的英文模式 1–26 执行（同步自上游 `blader/humanizer` v5.0.2 / `4440bf2`）。
 - **跨工具粘贴复用**：脱离本 Skill 直接贴给网页端或其他模型的完整版 / 精简版提示词，见 [`references/universal-prompt.md`](references/universal-prompt.md)。
+- **改写前后对照示例**：需要对齐语气和取舍尺度时，查看 [`examples/`](examples/README.md)（4 组脱敏场景，含 README 三版演进）。
 
 ## 必须保留的内容
 
@@ -43,7 +44,7 @@ metadata:
 1. **确认读者与场景**：判断是面向评委/客户的方案与申报书、面向初见者的 README、记录决策的 ADR，还是日常文章，据此决定技术细节深浅和篇幅预算。
 2. **先定骨架与图表分工**：遇到多步链路、双模式架构、模块对比、训练曲线或指标演变，优先用代码或专业工具画图，或者用排版舒展的表格承接，减少大段文字堆叠。
 3. **围绕主旨重写**：不要只做机械的同义词替换。段落逻辑别扭时，直接按“问题 → 做法 → 对比/结果”重排重写。
-4. **逐项扫雷**：中文文档按下方 7 类模式通查；英文文档切换至 [`references/english-prose-patterns.md`](references/english-prose-patterns.md)。若使用多个模型/子 Agent 做并行交叉审计，**只采纳核实过的事实、数字与逻辑纠错，绝不照抄子 Agent 的干瘪、防御或黑话文风**。
+4. **逐项扫雷**：中文文档按下方 7 类模式通查（可选先跑 `python scripts/lint_zh.py <文件或目录>` 快速定位黑话、假口语、模板句、内部泄漏和单位混用）；英文文档切换至 [`references/english-prose-patterns.md`](references/english-prose-patterns.md)。若使用多个模型/子 Agent 做并行交叉审计，**只采纳核实过的事实、数字与逻辑纠错，绝不照抄子 Agent 的干瘪、防御或黑话文风**。
 5. **完成判据（全部满足才算过）**：
    - 全文无 AI 黑话、无假口语标语、无防御性套话。
    - 无未解释的函数名、变量名、内部路径、裸文件名、哈希背书或给作者看的内部提醒。

@@ -105,9 +105,13 @@ def main() -> None:
         if required_credit not in notices:
             raise SystemExit(f"THIRD_PARTY_NOTICES.md missing required attribution: {required_credit}")
 
+    if not (ROOT / "scripts" / "lint_zh.py").is_file():
+        raise SystemExit("Missing scripts/lint_zh.py")
+
     check_local_links(ROOT / "SKILL.md")
     check_local_links(ROOT / "README.md")
     check_local_links(ROOT / "references" / "universal-prompt.md")
+    check_local_links(ROOT / "examples" / "README.md")
 
     print(f"humanizer-skill v{skill_ver} is valid ({len(nums)} core patterns, {words} whitespace words)")
 

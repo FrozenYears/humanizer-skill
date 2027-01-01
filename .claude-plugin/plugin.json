@@ -1,7 +1,7 @@
 {
   "name": "humanizer",
   "description": "Rewrite and polish Chinese technical documents, proposals, READMEs, reports, and English prose so they read like a clear human engineer rather than AI.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "FrozenYears",
     "url": "https://github.com/FrozenYears"
