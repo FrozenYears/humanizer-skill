@@ -101,19 +101,38 @@ def main() -> None:
     if words > 5500:
         raise SystemExit(f"SKILL.md exceeds word budget (5500): {words}")
 
+    desc_chars = len(skill_desc)
+    if desc_chars > 260:
+        raise SystemExit(f"SKILL.md description exceeds context budget (260 chars): {desc_chars}")
+
+    skill_chars = len(skill)
+    if skill_chars > 4000:
+        raise SystemExit(f"SKILL.md exceeds context budget (4000 chars): {skill_chars}")
+
     for required_credit in ("blader/humanizer", "Siqi Chen", "MIT"):
         if required_credit not in notices:
             raise SystemExit(f"THIRD_PARTY_NOTICES.md missing required attribution: {required_credit}")
 
-    if not (ROOT / "scripts" / "lint_zh.py").is_file():
-        raise SystemExit("Missing scripts/lint_zh.py")
+    for required_file in (
+        ROOT / "scripts" / "lint_zh.py",
+        ROOT / "references" / "chinese-lexicon.md",
+        ROOT / "references" / "visual-and-doc-layout.md",
+    ):
+        if not required_file.is_file():
+            raise SystemExit(f"Missing required file: {required_file.relative_to(ROOT)}")
 
     check_local_links(ROOT / "SKILL.md")
     check_local_links(ROOT / "README.md")
     check_local_links(ROOT / "references" / "universal-prompt.md")
+    check_local_links(ROOT / "references" / "chinese-lexicon.md")
+    check_local_links(ROOT / "references" / "visual-and-doc-layout.md")
     check_local_links(ROOT / "examples" / "README.md")
 
-    print(f"humanizer-skill v{skill_ver} is valid ({len(nums)} core patterns, {words} whitespace words)")
+    print(
+        f"humanizer-skill v{skill_ver} is valid "
+        f"({len(nums)} core patterns, {words} whitespace words, "
+        f"{skill_chars} chars, desc {desc_chars} chars)"
+    )
 
 
 if __name__ == "__main__":

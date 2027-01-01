@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- Slimmed always-loaded `SKILL.md` frontmatter `description` from 573 chars to 193 chars and reduced `SKILL.md` body from 180 lines / 8,316 chars to 62 lines / 2,715 chars via progressive disclosure (cutting default on-trigger context by 67.4%).
+- Moved detailed buzzword/fake-casual replacement tables into `references/chinese-lexicon.md` and diagram/table/LaTeX/Word/multi-agent-audit guidelines into `references/visual-and-doc-layout.md` (loaded only when relevant).
+- Addressed cross-audit findings across `SKILL.md`, `references/universal-prompt.md`, and `examples/`: removed fact drift and invented benchmarks in examples, kept exact test counts/MCP counts/evaluation windows consistent, aligned `不是…而是…` as conditional (when correcting a genuine misconception), added explicit conclusion-strength preservation and English-track isolation, removed internal model codenames and unrequested form fields, and fixed inline-code leakage wording in file mode.
+- Fixed `scripts/lint_zh.py` bugs: allowed Chinese comma inside `不是…而是…` / `不仅…更是…` / `不只是…更是…`, added missing rules (`底座`, `(?:交互)?动线`, `纵向`, `不掺`, `评分表重视`, `评分标准把`, `此处待确认`, full-width `TODO：`/`FIXME：`, 40–64 char lowercase hex hashes), replaced naive fence regex with CommonMark-aware blockquote/fence-length masking, handled unsupported non-text files (e.g. `.docx`) cleanly without crashing or misreporting clean scans, and removed `口径` from the `unit-mix` suggestion string.
+- Added context-budget guardrails (`description <= 260 chars`, `SKILL.md <= 4000 chars`) and link checks for the new references in `scripts/validate.py`, and expanded `tests/test_lint_zh.py` with regression tests and a suggestion dogfood test.
+
 ## 1.1.0
 
 - Added `examples/` with 4 de-identified before/after showcases (`01-readme-features.md`, `02-tech-proposal-section.md`, `03-application-summary.md`, `04-adr-decision.md`) and `examples/README.md`.

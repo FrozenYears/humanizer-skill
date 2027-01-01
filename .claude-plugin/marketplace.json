@@ -10,7 +10,7 @@
     {
       "name": "humanizer",
       "source": "./",
-      "description": "Rewrite and polish Chinese technical documents, proposals, READMEs, reports, and English prose so they read like a clear human engineer rather than AI.",
+      "description": "Rewrite or review Chinese technical docs (README, proposals, reports, ADRs) and English prose so they read like a clear human engineer rather than AI; load branch references only when relevant.",
       "license": "MIT",
       "keywords": ["writing", "chinese", "technical-writing", "humanize", "readme", "proposal", "skill"]
     }

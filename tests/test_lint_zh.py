@@ -8,7 +8,7 @@ import re
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,13 +52,38 @@ class TestLintZhCategories(unittest.TestCase):
                 "unit-mix",
             },
         )
-        # 检查零\s*OOM、/home/.../ 与【提交前填写】等容易漏掉的规则
-        extra = "系统零 OOM，脚本位于 /home/dev/app/，【提交前填写】。"
-        extra_hits = lint_zh.scan_text(extra, path="extra.md")
+        # 校验容易漏掉的扩展规则与标点变体
+        extra_lines = "\n".join(
+            [
+                "系统零 OOM，脚本位于 /home/dev/app/，【提交前填写】，此处待确认。",
+                "数据底座与交互动线、动线以及纵向对比都已补齐。",
+                "历史回放不掺未来数据，不只是提速，更是稳定。",
+                "评分表重视文档，评分标准把体验放第一位。TODO：补截图。",
+                "哈希摘要：a3f5c8e912b4d67081e2f3a4b5c6d7e8f90123456789abcdef0123456789abcd",
+            ]
+        )
+        extra_hits = lint_zh.scan_text(extra_lines, path="extra.md")
         extra_matches = {item.match for item in extra_hits}
         self.assertIn("零 OOM", extra_matches)
         self.assertIn("/home/dev/", extra_matches)
         self.assertIn("【提交前填写】", extra_matches)
+        self.assertIn("此处待确认", extra_matches)
+        self.assertIn("底座", extra_matches)
+        self.assertIn("交互动线", extra_matches)
+        self.assertIn("动线", extra_matches)
+        self.assertIn("纵向", extra_matches)
+        self.assertIn("不掺", extra_matches)
+        self.assertIn("不只是提速，更是", extra_matches)
+        self.assertIn("评分表重视", extra_matches)
+        self.assertIn("评分标准把", extra_matches)
+        self.assertIn("TODO：", extra_matches)
+        self.assertIn(
+            "a3f5c8e912b4d67081e2f3a4b5c6d7e8f90123456789abcdef0123456789abcd",
+            extra_matches,
+        )
+        # 单独校验带中文逗号的“不是 X，而是 Y”
+        comma_hits = lint_zh.scan_text("这不是炫技，而是工程取舍。", path="comma.md")
+        self.assertEqual([h.category for h in comma_hits], ["ai-template"])
 
     def test_preserves_line_numbers_after_frontmatter_and_code(self) -> None:
         doc = "\n".join(
@@ -69,14 +94,17 @@ class TestLintZhCategories(unittest.TestCase):
                 "---",
                 "```markdown",
                 "台账 门禁 SHA-256 大白话",
-                "```",
+                "````",
                 "正文含 `台账` 和 `SHA-256` 行内代码应跳过。",
-                "第 9 行真命中：收口。",
+                "> ```python",
+                "> 台账 门禁",
+                "> ```",
+                "第 12 行真命中：收口。",
             ]
         )
         findings = lint_zh.scan_text(doc, path="doc.md")
         self.assertEqual(len(findings), 1)
-        self.assertEqual(findings[0].line, 9)
+        self.assertEqual(findings[0].line, 12)
         self.assertEqual(findings[0].match, "收口")
 
     def test_skips_ignored_directories(self) -> None:
@@ -89,6 +117,26 @@ class TestLintZhCategories(unittest.TestCase):
                 (sub / "bad.md").write_text("台账 门禁 收口", encoding="utf-8")
             findings = lint_zh.scan_paths([base])
             self.assertEqual(findings, [])
+
+    def test_handles_unsupported_files_gracefully(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            docx = base / "form.docx"
+            docx.write_bytes(b"PK\x03\x04binary-content")
+
+            out_file = io.StringIO()
+            err_file = io.StringIO()
+            with redirect_stdout(out_file), redirect_stderr(err_file):
+                rc_file = lint_zh.main([str(docx)])
+            self.assertEqual(rc_file, 0)
+            self.assertIn("已跳过不支持的非纯文本文件", err_file.getvalue())
+            self.assertIn("未找到可扫描的文本文件", out_file.getvalue())
+
+            out_dir = io.StringIO()
+            with redirect_stdout(out_dir):
+                rc_dir = lint_zh.main([str(base)])
+            self.assertEqual(rc_dir, 0)
+            self.assertIn("未找到可扫描的文本文件", out_dir.getvalue())
 
     def test_cli_flags_ignore_json_strict(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -115,6 +163,19 @@ class TestLintZhCategories(unittest.TestCase):
                     [str(target), "--strict", "--ignore", "buzzword,ai-template"]
                 )
             self.assertEqual(rc_clean, 0)
+
+    def test_suggestions_contain_no_buzzwords_or_fake_casual(self) -> None:
+        all_suggestions = [rule.suggestion for rule in lint_zh.RULES] + [
+            lint_zh.UNIT_MIX_SUGGESTION
+        ]
+        for text in all_suggestions:
+            hits = lint_zh.scan_text(text, path="<suggestion>")
+            bad = [
+                h
+                for h in hits
+                if h.category in {"buzzword", "fake-casual"}
+            ]
+            self.assertEqual(bad, [], f"规则建议本身命中禁用词：{text} -> {bad}")
 
     def test_example_after_sections_are_clean(self) -> None:
         examples_dir = ROOT / "examples"
