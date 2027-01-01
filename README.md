@@ -1,0 +1,82 @@
+# humanizer-skill
+
+面向中文技术写作与英文散文的去 AI 味 Skill 与通用提示词仓库。
+
+主干规则沉淀自多轮真实竞赛技术方案、README、申报书、ADR 和多模型交叉审稿实践，重点解决**中文 AI 黑话、刻意装“说人话”、预设读者看过代码、压缩导致逻辑断层、防御性废话和图表字小压字**这几类问题；同时并行保留 [`blader/humanizer`](https://github.com/blader/humanizer) 上游最新（`v5.0.2` / `4440bf2`）的 26 条英文写作规则，写英文时按需读取，两边互不干扰。
+
+**目录**：[改写效果](#改写效果) · [7 类核心模式](#7-类核心模式) · [仓库结构](#仓库结构) · [安装与使用](#安装与使用) · [同步上游英文规则](#同步上游英文规则) · [致谢与许可](#致谢与许可)
+
+## 改写效果
+
+**Before（黑话堆砌 + 代码视角 + 内部备注）：**
+> 本轮已对冻结基线完成收口，全部 7 路门禁全绿。查询按 `available_at <= as_of` 过滤，并用 `sqlglot` 自动解析 DDL 生成 OpenLineage 血缘图；零外发 AI 助手通过 SHA-256 校验与审计台账对齐统一口径（注：若赛方要求 MinIO 可切换）。
+
+**After（平实、清楚、给陌生读者看）：**
+> 当前版本已完成收尾，7 项自动化持续集成（CI）检查全部通过。查询全程按数据公布时间过滤，回放任意历史日期都不会混入未来信息；系统同时自动解析建表语句和消息流生成上下游血缘图。AI 解释助手默认使用本地模板运行，也支持管理员按需接入外部 API 或企业本地部署模型，并配套脱敏、合规拦截与数值溯源校验。
+
+## 7 类核心模式
+
+主文件 [`SKILL.md`](SKILL.md) 包含 7 类中文技术文档核心模式，英文散文并行参考 [`references/english-prose-patterns.md`](references/english-prose-patterns.md)（26 条上游规则）：
+
+| # | Pattern | 解决的问题 |
+|---|---|---|
+| 1 | **AI 黑话与伪专业词** | 把 `台账`、`门禁`、`冻结基线`、`收口`、`口径`、`交互动线`、`实证`、`零xx` 换成正常工程表达 |
+| 2 | **刻意装“说人话”的假自然腔与营销标语** | 避免滑向 `大白话`、`不掺`、`一眼懂`、`不编数字` 等口号腔，保持冷静克制的开发者语气 |
+| 3 | **预设读者看过代码与内部信息泄漏** | 清掉未解释的函数/变量名、裸文件名、哈希背书和给作者看的提醒/草稿痕迹 |
+| 4 | **为精炼而压缩语义导致的逻辑断层** | 先交代产品/业务背景再展开技术细节，保留因果衔接，按使用顺序合理分类 |
+| 5 | **过度防御、外行选型理由与复读评分标准** | 选型从性能、占用、冗余、成本出发；不复读评分表或自夸加分项；如实说明实验局限 |
+| 6 | **结构型 AI 模板与装饰泛滥** | 去掉 `不是…而是…`、套话转场、强制三段排比、机械粗体标签、单句升华和满屏 emoji |
+| 7 | **图表可读性、排版与多模型交叉审计防污染** | 流程图优先用代码绘制并按版面放大字号（长流程改两行宽卡），核对单位/舍入/表格行距；子模型只审事实，主控定文风 |
+
+## 仓库结构
+
+```text
+humanizer-skill/
+├── SKILL.md                             # 主技能文件（中文技术写作主轨 + 路由 + 事实保护）
+├── references/
+│   ├── english-prose-patterns.md        # 上游 blader/humanizer v5.0.2 英文 26 条规则（MIT）
+│   └── universal-prompt.md              # 可直接复制粘贴的完整版 / 精简版通用 Prompt
+├── scripts/
+│   ├── sync_upstream_english.py         # 同步上游英文规则（支持 --check 与 --ref）
+│   └── validate.py                      # 零依赖结构、版本号、链接与致谢校验
+├── .claude-plugin/                      # Claude Code 插件元数据
+├── .cursor-plugin/                      # Cursor 插件元数据
+├── agents/openai.yaml                   # Agent 界面展示信息
+├── CHANGELOG.md                         # 版本变更记录
+├── LICENSE                              # MIT 许可证
+└── THIRD_PARTY_NOTICES.md               # 上游 blader/humanizer 版权与 MIT 声明
+```
+
+## 安装与使用
+
+### 通用 Prompt（任意网页端 / CLI 模型）
+
+直接打开 [`references/universal-prompt.md`](references/universal-prompt.md)，按需要复制：
+- **版本 A（完整版）**：撰写或深度重写方案、README、报告、申报书时贴进去。
+- **版本 B（精简版）**：放进 System Prompt / Custom Instructions 做日常约束。
+
+### 作为 Agent Skill 安装
+
+- **Claude Code / Codex / Gemini / Antigravity / OpenCode**：将本仓库克隆或软链接到你的全局 skills 目录（例如 `~/.agents/skills/humanizer`）。
+- **Claude Code 插件**：按 `.claude-plugin/plugin.json` 直接加载本仓库根目录即可。
+
+调用方式：直接输入 `/humanizer` 并附上原文或文件路径，或者在对话里说“用 humanizer 按自然工程师风格改一下这份文档”。
+
+## 同步上游英文规则
+
+```bash
+# 检查上游 blader/humanizer 是否有新版本
+python scripts/sync_upstream_english.py --check
+
+# 拉取上游最新 main（或指定 --ref <sha>）覆盖 references/english-prose-patterns.md
+python scripts/sync_upstream_english.py
+
+# 校验仓库结构、版本号、模式编号与本地链接
+python scripts/validate.py
+```
+
+## 致谢与许可
+
+本项目英文散文规则 [`references/english-prose-patterns.md`](references/english-prose-patterns.md) 及部分“事实保护”原则改编自 Siqi Chen 维护的开源项目 **[`blader/humanizer`](https://github.com/blader/humanizer)**（当前同步快照 `v5.0.2` / `4440bf2`，MIT 协议），完整上游版权声明见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
+
+中文技术文档主干、7 类中文模式、图表排版规范、通用 Prompt 以及校验与同步脚本采用 [MIT License](LICENSE)。

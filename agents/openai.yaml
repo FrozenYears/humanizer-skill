@@ -1,0 +1,4 @@
+interface:
+  display_name: "Humanizer"
+  short_description: "De-AI Chinese technical docs and English prose"
+  default_prompt: "Use $humanizer to rewrite this text clearly and naturally without AI slop or changing its facts."

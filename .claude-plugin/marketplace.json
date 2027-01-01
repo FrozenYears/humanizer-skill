@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "humanizer-skill",
+  "owner": {
+    "name": "FrozenYears",
+    "url": "https://github.com/FrozenYears"
+  },
+  "description": "Install FrozenYears/humanizer-skill as a Claude Code plugin.",
+  "plugins": [
+    {
+      "name": "humanizer",
+      "source": "./",
+      "description": "Rewrite and polish Chinese technical documents, proposals, READMEs, reports, and English prose so they read like a clear human engineer rather than AI.",
+      "license": "MIT",
+      "keywords": ["writing", "chinese", "technical-writing", "humanize", "readme", "proposal", "skill"]
+    }
+  ]
+}
